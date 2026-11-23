@@ -1,5 +1,3 @@
-import org.gradle.kotlin.dsl.implementation
-
 plugins {
     id("java")
     id("io.quarkus") version "3.40.1.1"
@@ -13,6 +11,7 @@ repositories {
     mavenCentral()
 }
 val quarkusVersion = "3.40.1.1"
+
 dependencies {
     implementation(enforcedPlatform("io.quarkus.platform:quarkus-bom:$quarkusVersion"))
     //CDI
@@ -24,10 +23,11 @@ dependencies {
 
     // Hibernate ORM con Panache
     implementation("io.quarkus:quarkus-hibernate-orm-panache")
-
     implementation("io.quarkus:quarkus-hibernate-orm")
+
     // JDBC Driver PostgreSQL
     implementation("io.quarkus:quarkus-jdbc-postgresql")
+
     //REST CLIENT
     implementation("io.quarkus:quarkus-rest-client-jsonb")
     implementation("io.quarkus:quarkus-rest-client")
@@ -37,6 +37,7 @@ java {
     targetCompatibility = JavaVersion.VERSION_25
 }
 
-tasks.test {
-    useJUnitPlatform()
+tasks.withType<JavaCompile> {
+    options.encoding = "UTF-8"
+    options.compilerArgs.add("-parameters")
 }

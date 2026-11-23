@@ -10,5 +10,6 @@ import lombok.*;
 @AllArgsConstructor
 public class AuthorDto {
     private Integer id;
+    private Integer version;
     private String name;
 }

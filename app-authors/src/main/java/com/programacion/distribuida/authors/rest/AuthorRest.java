@@ -22,22 +22,21 @@ public class AuthorRest {
     }
 
     @GET
-    public List<Author> getAll() {
+    public List<Author> getAllAuthors() {
         return authorRepository.listAll();
     }
 
     @GET
     @Path("/{id}")
-    public Response getById(@PathParam("id") Integer id) {
-
+    public Response getAuthorById(@PathParam("id") Integer id) {
         return authorRepository.findByIdOptional(id)
-                .map(Response::ok)
-                .orElse(Response.status(Response.Status.NOT_FOUND))
-                .build();
+                .map(author -> Response.ok(author).build())
+                .orElseGet(() -> Response.status(Response.Status.NOT_FOUND).build());
     }
+
     @GET
-    @Path("/find/{isbn}")
-    public List<Author> findByBook(@PathParam("isbn") String isbn){
-            return authorRepository.findByBook(isbn);
+    @Path("/buscar/{isbn}")
+    public List<Author> getAuthorsByBook(@PathParam("isbn") String isbn) {
+        return authorRepository.findByBook(isbn);
     }
 }

@@ -17,6 +17,8 @@ public class Inventory {
     @ToString.Exclude
     private Book book;
     private Integer sold;
-    private Integer supplied;
+
+    @Column(name = "supplied")
+    private Integer supplier;
 
 }

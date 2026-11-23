@@ -11,6 +11,7 @@ import lombok.Setter;
 public class BookAuthorId {
     @Column(name = "books_isbn")
     private String bookIsbn;
+
     @Column(name = "authors_id")
     private Integer authorId;
 }

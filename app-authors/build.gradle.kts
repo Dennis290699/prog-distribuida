@@ -24,16 +24,21 @@ dependencies {
     
     // Hibernate ORM con Panache
     implementation("io.quarkus:quarkus-hibernate-orm-panache")
-
     implementation("io.quarkus:quarkus-hibernate-orm")
+
     // JDBC Driver PostgreSQL
     implementation("io.quarkus:quarkus-jdbc-postgresql")
+
+    //Control de cambios
+    implementation("io.quarkus:quarkus-flyway")
+    runtimeOnly("org.flywaydb:flyway-database-postgresql:13.12.2")
 }
 java {
     sourceCompatibility = JavaVersion.VERSION_25
     targetCompatibility = JavaVersion.VERSION_25
 }
 
-tasks.test {
-    useJUnitPlatform()
+tasks.withType<JavaCompile> {
+    options.encoding = "UTF-8"
+    options.compilerArgs.add("-parameters")
 }

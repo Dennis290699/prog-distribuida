@@ -10,16 +10,17 @@ import java.util.List;
 @Path("/authors")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
-@RegisterRestClient(configKey = "authors-api")
+@RegisterRestClient(configKey = "author-client")
 public interface AuthorRestClient {
 
-    @GET
-    List<AuthorDto> getAll();
-    @GET
-    @Path("/{id}")
-    AuthorDto getById(@PathParam("id") Integer id);
+//    @GET
+//    List<AuthorDto> getAll();
+
+//    @GET
+//    @Path("/{id}")
+//    AuthorDto getById(@PathParam("id") Integer id);
 
     @GET
-    @Path("/find/{isbn}")
+    @Path("/buscar/{isbn}")
     List<AuthorDto> findByBook(@PathParam("isbn") String isbn);
 }
