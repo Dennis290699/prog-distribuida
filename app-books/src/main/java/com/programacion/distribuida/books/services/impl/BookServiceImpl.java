@@ -53,7 +53,7 @@ public class BookServiceImpl implements BookService {
                 .title(book.getTitle())
                 .price(book.getPrice())
                 .inventorySold(book.getInventory()!=null ? book.getInventory().getSold() : null)
-                .inventorySupplier(book.getInventory()!=null ? book.getInventory().getSupplied() : null)
+                .inventorySupplier(book.getInventory()!=null ? book.getInventory().getSupplier() : null)
                 .build();
     }
 }

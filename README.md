@@ -20,6 +20,11 @@ La base de datos y herramientas de administración se gestionan mediante Docker 
 
 * **PostgreSQL**: `localhost:5433` (Base de datos: `books-db`, Usuario: `postgres`, Contraseña: `postgres`)
 * **Adminer** (Gestor web de BD): [http://localhost:8088](http://localhost:8088)
+  * **Motor de base de datos:** `PostgreSQL`
+  * **Servidor:** `books-db`
+  * **Usuario:** `postgres`
+  * **Contraseña:** `postgres`
+  * **Base de datos:** `books-db`
 
 ### Comandos en Windows (Casa / PowerShell o CMD)
 ```powershell
@@ -112,19 +117,71 @@ Una vez levantado cada servicio en modo desarrollo, puedes ingresar a su panel i
 
 ---
 
-## 🔄 3. Flujo para clonar en otra máquina (Universidad o Casa)
+## 🧪 3. Pruebas de Endpoints (Navegador o Terminal)
 
-Cuando clones el repositorio en otra computadora:
+Una vez que ambos microservicios y la base de datos están corriendo:
+
+### A. Pruebas de `app-authors` (Puerto 8070)
+| Endpoint | URL en Navegador | Comando en Terminal (Linux o Windows) |
+| :--- | :--- | :--- |
+| **Listar autores** | [http://localhost:8070/authors](http://localhost:8070/authors) | `curl http://localhost:8070/authors` |
+| **Autor por ID** | [http://localhost:8070/authors/1](http://localhost:8070/authors/1) | `curl http://localhost:8070/authors/1` |
+| **Autores por ISBN** | [http://localhost:8070/authors/buscar/978-0134686097](http://localhost:8070/authors/buscar/978-0134686097) | `curl http://localhost:8070/authors/buscar/978-0134686097` |
+
+### B. Pruebas de `app-books` (Puerto 8080)
+| Endpoint | URL en Navegador | Comando en Terminal (Linux o Windows) |
+| :--- | :--- | :--- |
+| **Listar todos los libros** | [http://localhost:8080/books](http://localhost:8080/books) | `curl http://localhost:8080/books` |
+| **Libro por ISBN** | [http://localhost:8080/books/978-0134686097](http://localhost:8080/books/978-0134686097) | `curl http://localhost:8080/books/978-0134686097` |
+| **Otro libro de prueba** | [http://localhost:8080/books/978-0596009205](http://localhost:8080/books/978-0596009205) | `curl http://localhost:8080/books/978-0596009205` |
+
+> 💡 **Nota sobre la prueba principal:** Al consultar `http://localhost:8080/books`, `app-books` consulta su base de datos local y realiza una petición REST interna a `app-authors` (`http://localhost:8070/authors/buscar/{isbn}`) para inyectar los autores correspondientes en cada libro.
+
+---
+
+## 🔄 4. Flujo Completo para Clonar y Ejecutar
+
+### 🐧 En Linux (Máquinas de la Universidad)
 
 ```bash
-# 1. Clonar el repositorio
+# 1. Clonar el repositorio y entrar
 git clone https://github.com/Dennis290699/prog-distribuida.git
 cd prog-distribuida
 
-# 2. Levantar la base de datos
+# 2. Permisos de ejecución para el wrapper de Gradle
+chmod +x gradlew
+
+# 3. Levantar la base de datos (agrega sudo si tu usuario no está en el grupo docker)
 docker compose up -d
 
-# 3. Levantar el microservicio deseado (ejemplo Linux)
-chmod +x gradlew
+# 4. Asegurar Java 21 (si hay varias versiones instaladas)
+# export JAVA_HOME=/ruta/a/jdk-21
+# export PATH=$JAVA_HOME/bin:$PATH
+
+# 5. En una primera terminal: Levantar app-authors (aplica migraciones Flyway)
+./gradlew :app-authors:quarkusDev
+
+# 6. En una segunda terminal: Levantar app-books
 ./gradlew :app-books:quarkusDev
+```
+
+### 🪟 En Windows (Tu PC en Casa)
+
+```powershell
+# 1. Clonar el repositorio y entrar
+git clone https://github.com/Dennis290699/prog-distribuida.git
+cd prog-distribuida
+
+# 2. Levantar la base de datos (con Docker Desktop iniciado)
+docker compose up -d
+
+# 3. Asegurar Java 21 en la sesión de PowerShell (si java por defecto es otra versión)
+$env:JAVA_HOME = "C:\Users\Usuario\.jdks\ms-21.0.13.0.2"
+$env:Path = "$env:JAVA_HOME\bin;$env:Path"
+
+# 4. En la Terminal 1: Levantar app-authors (aplica migraciones Flyway)
+.\gradlew :app-authors:quarkusDev
+
+# 5. En una segunda terminal: Levantar app-books
+.\gradlew :app-books:quarkusDev
 ```
