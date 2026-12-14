@@ -1,0 +1,2 @@
+## Ejecutar Traefik
+./traefik

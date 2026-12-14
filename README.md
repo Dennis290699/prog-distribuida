@@ -185,3 +185,42 @@ $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 # 5. En una segunda terminal: Levantar app-books
 .\gradlew :app-books:quarkusDev
 ```
+
+---
+
+## 🧭 5. Consul, Instancias y Balanceador
+
+### 1. Levantar Consul
+```bash
+./consul agent -dev
+```
+* **Consola / Panel web de Consul:** [http://localhost:8500](http://localhost:8500)
+
+### 2. Levantar instancias desde la consola
+Asegúrate de haber compilado/empaquetado previamente (`./gradlew build`), luego ejecuta cada instancia indicando el puerto con `-Dquarkus.http.port`:
+```bash
+java -Dquarkus.http.port=8070 -jar app-authors/build/quarkus-app/quarkus-run.jar
+```
+
+### 3. Probar el balanceador
+* **URL en navegador:** [http://localhost:9091/app-books/books](http://localhost:9091/app-books/books)
+* **Comando en terminal:**
+```bash
+curl http://localhost:9091/app-books/books
+```
+
+---
+
+## 🚦 6. Traefik
+
+### 1. Iniciar Traefik
+```bash
+sudo ./traefik -api.insecure=true
+```
+* **Consola / Dashboard de Traefik:** [http://localhost:8080](http://localhost:8080)
+
+### 2. Levantar `app-books` sin conflicto de puerto
+Como Traefik usa el puerto `8080` para su consola, inicia la instancia de `app-books` en otro puerto (por ejemplo `8081`):
+```bash
+java -Dquarkus.http.port=8081 -jar app-books/build/quarkus-app/quarkus-run.jar
+```

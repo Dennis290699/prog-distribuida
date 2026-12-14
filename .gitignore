@@ -1,16 +1,11 @@
-### Gradle ###
-.gradle/
+.gradle
 build/
 !gradle/wrapper/gradle-wrapper.jar
 !**/src/main/**/build/
 !**/src/test/**/build/
+.kotlin
 
-### Java / Compilados y volcados ###
-*.class
-hs_err_pid*
-replay_pid*
-
-### IntelliJ IDEA (regenerado automáticamente por el editor en cada máquina) ###
+### IntelliJ IDEA ###
 .idea/
 *.iws
 *.iml
@@ -20,13 +15,13 @@ out/
 !**/src/test/**/out/
 
 ### Eclipse ###
-.apt_generated/
+.apt_generated
 .classpath
 .factorypath
 .project
-.settings/
+.settings
 .springBeans
-.sts4-cache/
+.sts4-cache
 bin/
 !**/src/main/**/bin/
 !**/src/test/**/bin/
@@ -44,21 +39,5 @@ bin/
 ### Tooling & Caches ###
 .codegraph/
 
-### Logs y Archivos Temporales ###
-*.log
-*.tmp
-*.bak
-*.swp
-
-### Archivos de Sistema Operativo ###
-# Windows
-Thumbs.db
-Thumbs.db:encryptable
-ehthumbs.db
-ehthumbs_vista.db
-Desktop.ini
-$RECYCLE.BIN/
-# macOS
+### Mac OS ###
 .DS_Store
-.AppleDouble
-.LSOverride
