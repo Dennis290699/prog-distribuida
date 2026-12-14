@@ -1,226 +1,208 @@
 # Programación Distribuida
 
 Repositorio para las prácticas y proyectos de la asignatura **Programación Distribuida**.
-Incluye microservicios desarrollados con **Quarkus**, gestión de persistencia con **Hibernate ORM Panache**, base de datos **PostgreSQL** y contenedores orquestados con **Docker Compose**.
+Incluye microservicios desarrollados con **Quarkus**, gestión de persistencia con **Hibernate ORM Panache**, migraciones con **Flyway**, descubrimiento dinámico con **Consul**, balanceo de carga con **SmallRye Stork**, **MicroProfile REST Client**, base de datos **PostgreSQL** y contenedores orquestados con **Docker Compose**.
 
 ---
 
 ## 📁 Estructura del Proyecto
 
-* **`app-authors`**: Microservicio para autores en Quarkus (Puerto `8070`).
-* **`app-books`**: Microservicio para libros en Quarkus (Puerto `8080`).
+* **`app-authors`**: Microservicio de autores en Quarkus (Puerto `8070`, aplica todas las migraciones Flyway: `authors`, `books`, `books_authors`, `inventory`, `customers`, `purchase_orders` y `line_items`).
+* **`app-books`**: Microservicio de libros en Quarkus (Puerto `8080`, consume `app-authors` vía Stork + Consul).
+* **`app-customers`**: Microservicio de clientes y órdenes de compra en **Quarkus 4.0.2** (Puerto `8090`, consume `app-books` vía Stork + Consul).
+* **`deployment/proxy-caddy`**: Configuración de reverse proxy con Caddy (Puerto `9091`).
+* **`deployment/proxy-traefik`**: Configuración de reverse proxy con Traefik (Puerto `7070` / Dashboard `8888`).
+* **`docker-compose.yml`**: Servicio de base de datos PostgreSQL (`localhost:5433`, BD: `books-db`, usuario/clave: `postgres`).
 * **`web01`**, **`web02`**, **`web03`**: Módulos y prácticas complementarias.
-* **`docker-compose.yml`**: Servicios de infraestructura (Base de datos PostgreSQL y Adminer).
+
+> **Requisitos comunes:** Java 21, Gradle Wrapper (`9.6.0`, descargado automáticamente por `gradlew`) y Docker.
 
 ---
 
-## 🐳 1. Infraestructura con Docker
+## 🪟 Guía Completa: PC de Casa (Windows / PowerShell)
 
-La base de datos y herramientas de administración se gestionan mediante Docker Compose.
-
-* **PostgreSQL**: `localhost:5433` (Base de datos: `books-db`, Usuario: `postgres`, Contraseña: `postgres`)
-* **Adminer** (Gestor web de BD): [http://localhost:8088](http://localhost:8088)
-  * **Motor de base de datos:** `PostgreSQL`
-  * **Servidor:** `books-db`
-  * **Usuario:** `postgres`
-  * **Contraseña:** `postgres`
-  * **Base de datos:** `books-db`
-
-### Comandos en Windows (Casa / PowerShell o CMD)
+### 1. Levantar la Base de Datos (Docker Desktop abierto)
 ```powershell
-# Iniciar contenedores en segundo plano
+# Iniciar PostgreSQL en segundo plano
 docker compose up -d
 
-# Ver el estado de los contenedores
+# Verificar estado / ver logs
 docker compose ps
-
-# Ver logs de la base de datos
 docker compose logs -f books-db
 
-# Detener los contenedores
-docker compose down
-
-# Detener y borrar volúmenes (reiniciar la base de datos limpia)
-docker compose down -v
-```
-
-### Comandos en Linux (Universidad / Terminal Bash)
-> **Nota:** Si tu usuario en la universidad no está en el grupo `docker`, agrega `sudo` antes de cada comando.
-
-```bash
-# Iniciar contenedores en segundo plano
-docker compose up -d
-# (o si usas versión anterior de docker-compose: sudo docker-compose up -d)
-
-# Ver el estado de los contenedores
-docker compose ps
-
-# Ver logs en tiempo real
-docker compose logs -f
-
-# Detener los contenedores
+# Detener contenedores (agrega -v para reiniciar la BD limpia)
 docker compose down
 ```
 
----
-
-## ⚡ 2. Ejecutar Microservicios Quarkus
-
-Cada microservicio se ejecuta de forma independiente usando el wrapper de Gradle (`gradlew`).
-
-### Requisito previo en Linux (Universidad)
-En Linux debes asegurarte de que el script wrapper tenga permisos de ejecución:
-```bash
-chmod +x gradlew
-```
-
----
-
-### Modo Desarrollo (Quarkus Dev Mode con Live Reload)
-
-#### En Windows:
+### 2. Levantar Consul (Terminal 1)
+Desde la raíz del proyecto (usando `consul.exe` para Windows):
 ```powershell
-# Levantar microservicio app-authors (Puerto 8070)
-.\gradlew :app-authors:quarkusDev
-
-# Levantar microservicio app-books (Puerto 8080)
-.\gradlew :app-books:quarkusDev
+.\consul.exe agent -dev
 ```
+* **Consola web de Consul:** http://localhost:8500
 
-#### En Linux:
-```bash
-# Levantar microservicio app-authors (Puerto 8070)
-./gradlew :app-authors:quarkusDev
-
-# Levantar microservicio app-books (Puerto 8080)
-./gradlew :app-books:quarkusDev
-```
-
----
-
-### Consola Dev UI de Quarkus
-Una vez levantado cada servicio en modo desarrollo, puedes ingresar a su panel interactivo:
-* **app-authors Dev UI:** [http://localhost:8070/q/dev/](http://localhost:8070/q/dev/)
-* **app-books Dev UI:** [http://localhost:8080/q/dev/](http://localhost:8080/q/dev/)
-
----
-
-### Compilar y Empaquetar
-
-```bash
-# Windows
-.\gradlew build
-
-# Linux
-./gradlew build
-```
-
----
-
-## 🧪 3. Pruebas de Endpoints (Navegador o Terminal)
-
-Una vez que ambos microservicios y la base de datos están corriendo:
-
-### A. Pruebas de `app-authors` (Puerto 8070)
-| Endpoint | URL en Navegador | Comando en Terminal (Linux o Windows) |
-| :--- | :--- | :--- |
-| **Listar autores** | [http://localhost:8070/authors](http://localhost:8070/authors) | `curl http://localhost:8070/authors` |
-| **Autor por ID** | [http://localhost:8070/authors/1](http://localhost:8070/authors/1) | `curl http://localhost:8070/authors/1` |
-| **Autores por ISBN** | [http://localhost:8070/authors/buscar/978-0134686097](http://localhost:8070/authors/buscar/978-0134686097) | `curl http://localhost:8070/authors/buscar/978-0134686097` |
-
-### B. Pruebas de `app-books` (Puerto 8080)
-| Endpoint | URL en Navegador | Comando en Terminal (Linux o Windows) |
-| :--- | :--- | :--- |
-| **Listar todos los libros** | [http://localhost:8080/books](http://localhost:8080/books) | `curl http://localhost:8080/books` |
-| **Libro por ISBN** | [http://localhost:8080/books/978-0134686097](http://localhost:8080/books/978-0134686097) | `curl http://localhost:8080/books/978-0134686097` |
-| **Otro libro de prueba** | [http://localhost:8080/books/978-0596009205](http://localhost:8080/books/978-0596009205) | `curl http://localhost:8080/books/978-0596009205` |
-
-> 💡 **Nota sobre la prueba principal:** Al consultar `http://localhost:8080/books`, `app-books` consulta su base de datos local y realiza una petición REST interna a `app-authors` (`http://localhost:8070/authors/buscar/{isbn}`) para inyectar los autores correspondientes en cada libro.
-
----
-
-## 🔄 4. Flujo Completo para Clonar y Ejecutar
-
-### 🐧 En Linux (Máquinas de la Universidad)
-
-```bash
-# 1. Clonar el repositorio y entrar
-git clone https://github.com/Dennis290699/prog-distribuida.git
-cd prog-distribuida
-
-# 2. Permisos de ejecución para el wrapper de Gradle
-chmod +x gradlew
-
-# 3. Levantar la base de datos (agrega sudo si tu usuario no está en el grupo docker)
-docker compose up -d
-
-# 4. Asegurar Java 21 (si hay varias versiones instaladas)
-# export JAVA_HOME=/ruta/a/jdk-21
-# export PATH=$JAVA_HOME/bin:$PATH
-
-# 5. En una primera terminal: Levantar app-authors (aplica migraciones Flyway)
-./gradlew :app-authors:quarkusDev
-
-# 6. En una segunda terminal: Levantar app-books
-./gradlew :app-books:quarkusDev
-```
-
-### 🪟 En Windows (Tu PC en Casa)
-
+### 3. Configurar Java 21 en cada terminal de PowerShell
+Ejecuta estas dos líneas antes de usar `gradlew.bat` o `java` (si tu Java por defecto es otra versión):
 ```powershell
-# 1. Clonar el repositorio y entrar
-git clone https://github.com/Dennis290699/prog-distribuida.git
-cd prog-distribuida
-
-# 2. Levantar la base de datos (con Docker Desktop iniciado)
-docker compose up -d
-
-# 3. Asegurar Java 21 en la sesión de PowerShell (si java por defecto es otra versión)
 $env:JAVA_HOME = "C:\Users\Usuario\.jdks\ms-21.0.13.0.2"
 $env:Path = "$env:JAVA_HOME\bin;$env:Path"
-
-# 4. En la Terminal 1: Levantar app-authors (aplica migraciones Flyway)
-.\gradlew :app-authors:quarkusDev
-
-# 5. En una segunda terminal: Levantar app-books
-.\gradlew :app-books:quarkusDev
 ```
+
+### 4. Levantar Microservicios en Modo Desarrollo (`quarkusDev`)
+Abre una terminal por cada microservicio (respetando el orden para que `app-authors` cree primero las tablas base):
+
+```powershell
+# Terminal 2: app-authors (Puerto 8070)
+.\gradlew.bat :app-authors:quarkusDev
+
+# Terminal 3: app-books (Puerto 8080)
+.\gradlew.bat :app-books:quarkusDev
+
+# Terminal 4: app-customers (Puerto 8090)
+.\gradlew.bat :app-customers:quarkusDev
+```
+
+### 5. Compilar y Ejecutar Instancias Empaquetadas (Opcional / Múltiples Instancias)
+```powershell
+# Compilar todos los módulos
+.\gradlew.bat build
+
+# Ejecutar instancias independientes indicando puerto
+java -Dquarkus.http.port=8070 -jar app-authors/build/quarkus-app/quarkus-run.jar
+java -Dquarkus.http.port=8071 -jar app-authors/build/quarkus-app/quarkus-run.jar
+java -Dquarkus.http.port=8080 -jar app-books/build/quarkus-app/quarkus-run.jar
+java -Dquarkus.http.port=8090 -jar app-customers/build/quarkus-app/quarkus-run.jar
+```
+
+### 6. Reverse Proxy en Casa (Opcional)
+
+#### Caddy (`deployment/proxy-caddy`)
+```powershell
+cd deployment\proxy-caddy
+.\caddy.exe validate --config caddyfile
+.\caddy.exe run --config caddyfile
+```
+
+#### Traefik (`deployment/proxy-traefik`)
+```powershell
+cd deployment\proxy-traefik
+.\traefik.exe --configFile=traefik.yml
+```
+* **Dashboard Traefik:** http://localhost:8888 (o http://localhost:8080 si se inicia sin `traefik.yml`, en cuyo caso levanta `app-books` en otro puerto como `-Dquarkus.http.port=8081`).
 
 ---
 
-## 🧭 5. Consul, Instancias y Balanceador
+## 🐧 Guía Completa: Universidad (Linux / Bash)
 
-### 1. Levantar Consul
+> **Nota:** Si tu usuario en la universidad no está en el grupo `docker`, antepone `sudo` a los comandos de Docker.
+
+### 1. Clonar y dar permisos al Wrapper de Gradle
+```bash
+git clone https://github.com/Dennis290699/prog-distribuida.git
+cd prog-distribuida
+chmod +x gradlew
+```
+
+### 2. Levantar la Base de Datos
+```bash
+# Iniciar PostgreSQL en segundo plano
+docker compose up -d
+# (si el equipo usa versión antigua: sudo docker-compose up -d)
+
+# Ver estado y logs
+docker compose ps
+docker compose logs -f
+
+# Detener contenedores
+docker compose down
+```
+
+### 3. Levantar Consul (Terminal 1)
 ```bash
 ./consul agent -dev
 ```
-* **Consola / Panel web de Consul:** [http://localhost:8500](http://localhost:8500)
+* **Consola web de Consul:** http://localhost:8500
 
-### 2. Levantar instancias desde la consola
-Asegúrate de haber compilado/empaquetado previamente (`./gradlew build`), luego ejecuta cada instancia indicando el puerto con `-Dquarkus.http.port`:
+### 4. Asegurar Java 21 (si hay varias versiones instaladas)
 ```bash
-java -Dquarkus.http.port=8070 -jar app-authors/build/quarkus-app/quarkus-run.jar
+# export JAVA_HOME=/ruta/a/jdk-21
+# export PATH=$JAVA_HOME/bin:$PATH
 ```
 
-### 3. Probar el balanceador
-* **URL en navegador:** [http://localhost:9091/app-books/books](http://localhost:9091/app-books/books)
-* **Comando en terminal:**
+### 5. Levantar Microservicios en Modo Desarrollo (`quarkusDev`)
 ```bash
-curl http://localhost:9091/app-books/books
+# Terminal 2: app-authors (Puerto 8070 - aplica migraciones base Flyway)
+./gradlew :app-authors:quarkusDev
+
+# Terminal 3: app-books (Puerto 8080)
+./gradlew :app-books:quarkusDev
+
+# Terminal 4: app-customers (Puerto 8090)
+./gradlew :app-customers:quarkusDev
+```
+
+### 6. Compilar y Ejecutar Instancias Empaquetadas
+```bash
+./gradlew build
+
+java -Dquarkus.http.port=8070 -jar app-authors/build/quarkus-app/quarkus-run.jar
+java -Dquarkus.http.port=8080 -jar app-books/build/quarkus-app/quarkus-run.jar
+java -Dquarkus.http.port=8090 -jar app-customers/build/quarkus-app/quarkus-run.jar
+```
+
+### 7. Reverse Proxy en Universidad (Opcional)
+
+#### Caddy (`deployment/proxy-caddy`)
+```bash
+cd deployment/proxy-caddy
+./caddy_linux_amd64 validate --config caddyfile
+./caddy_linux_amd64 run --config caddyfile
+```
+
+#### Traefik (`deployment/proxy-traefik`)
+```bash
+cd deployment/proxy-traefik
+sudo ./traefik -api.insecure=true
+```
+* Si Traefik ocupa el puerto `8080`, levanta `app-books` en otro puerto:
+```bash
+java -Dquarkus.http.port=8081 -jar app-books/build/quarkus-app/quarkus-run.jar
 ```
 
 ---
 
-## 🚦 6. Traefik
+## 🧪 Pruebas de Endpoints y Consolas Dev UI
 
-### 1. Iniciar Traefik
-```bash
-sudo ./traefik -api.insecure=true
-```
-* **Consola / Dashboard de Traefik:** [http://localhost:8080](http://localhost:8080)
+### Consolas Dev UI (en modo `quarkusDev`)
+* **app-authors:** http://localhost:8070/q/dev/
+* **app-books:** http://localhost:8080/q/dev/
+* **app-customers:** http://localhost:8090/q/dev/
 
-### 2. Levantar `app-books` sin conflicto de puerto
-Como Traefik usa el puerto `8080` para su consola, inicia la instancia de `app-books` en otro puerto (por ejemplo `8081`):
-```bash
-java -Dquarkus.http.port=8081 -jar app-books/build/quarkus-app/quarkus-run.jar
-```
+### A. `app-authors` (Puerto `8070`)
+| Endpoint | URL | Comando `curl` |
+| :--- | :--- | :--- |
+| **Listar autores** | http://localhost:8070/authors | `curl http://localhost:8070/authors` |
+| **Autor por ID** | http://localhost:8070/authors/1 | `curl http://localhost:8070/authors/1` |
+| **Autores por ISBN** | http://localhost:8070/authors/buscar/978-0134686097 | `curl http://localhost:8070/authors/buscar/978-0134686097` |
+
+### B. `app-books` (Puerto `8080`)
+| Endpoint | URL | Comando `curl` |
+| :--- | :--- | :--- |
+| **Listar libros (con autores vía Stork)** | http://localhost:8080/books | `curl http://localhost:8080/books` |
+| **Libro por ISBN** | http://localhost:8080/books/978-0134686097 | `curl http://localhost:8080/books/978-0134686097` |
+| **Prueba Stork (`authors-api`)** | http://localhost:8080/books/test | `curl http://localhost:8080/books/test` |
+
+### C. `app-customers` (Puerto `8090`)
+| Endpoint | URL | Comando `curl` |
+| :--- | :--- | :--- |
+| **Listar clientes (con órdenes y libros vía Stork)** | http://localhost:8090/customers | `curl http://localhost:8090/customers` |
+| **Cliente por ID** | http://localhost:8090/customers/1 | `curl http://localhost:8090/customers/1` |
+| **Listar órdenes de compra** | http://localhost:8090/orders | `curl http://localhost:8090/orders` |
+| **Órdenes por cliente** | http://localhost:8090/orders/customer/1 | `curl http://localhost:8090/orders/customer/1` |
+| **Prueba Stork (`books-api`)** | http://localhost:8090/customers/test | `curl http://localhost:8090/customers/test` |
+| **Health check / Ping** | http://localhost:8090/q/health/live | `curl http://localhost:8090/ping` |
+
+### D. A través del Proxy Caddy (Puerto `9091`)
+* http://localhost:9091/app-authors/authors
+* http://localhost:9091/app-books/books
+* http://localhost:9091/app-customers/customers
